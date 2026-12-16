@@ -1,0 +1,10 @@
+{ "acceptBy": "2025-02-18T14:05:10.000Z",
+  "task": { "target": { "objectType": "derelict-satellite" },
+            "location": { "zone": "GEO", "altitude_km": 35786 },
+            "action": "deorbit", "id": "T-0050" },
+  "seq": 9007199254740992,
+  "destination": "A1",
+  "source": { "role": "coordinator", "id": "fleet-coordinator" },
+  "timestamp": "2025-02-18T15:05:00.000+01:00",
+  "kind": "assignment",
+  "version": "OTF-1" }

@@ -1,0 +1,11 @@
+{
+  "reason": "busy",
+  "result": "rejected",
+  "taskId": "T-0051",
+  "seq": 0,
+  "destination": "fleet-coordinator",
+  "source": { "id": "A2", "role": "node" },
+  "timestamp": "2016-12-31T23:59:60Z",
+  "kind": "ack",
+  "version": "OTF-1"
+}
