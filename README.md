@@ -17,7 +17,7 @@ OTF‑1 (Overby Telemetry Format v1) the canonical open protocol, but also ties 
 
 - SMESSC → Space Mining Environmental, Safety, & Sustainability Certification
 - ODCI → Orbital Debris Cleanup Index (live metric)
-- Proof of Cleanup (PoC) credits → blockchain‑verifiable KPI
+- Proof of Cleanup (PoC) credits → ledger‑verifiable KPI
 - Overby Transparency Dashboard → the place where OTF‑1 feeds + certifications display
 
 This becomes our authority layer → regulators, insurers, investors, operators see Overby as both operator AND standards body, much like ISO for space.
@@ -36,7 +36,7 @@ This open standard ensures Overby’s transparency while enabling:
 ---
 
 ## Why OTF‑1?
-- **Trust** → Transparency is verifiable via blockchain Proof of Cleanup credit logging.  
+- **Trust** → Transparency is verifiable: every Proof of Cleanup credit is recorded in a public, tamper‑evident ledger.  
 - **Authority** → OTF‑1 standardizes reporting across all Overby missions.  
 - **Interoperability** → Designed for spacecraft PLC runtimes + ground ops dashboards.  
 - **Legitimacy** → Enables international recognition and compliance.  
@@ -54,9 +54,17 @@ This open standard ensures Overby’s transparency while enabling:
   - Investors/regulators can watch “orbital health” in a live metric.
 
 - Proof of Cleanup Credits (PoC)
-  - Every debris capture/removal event issues a blockchain token.
-  - Immutable record that “X object was reclaimed, Y kg removed”.
-  - Tradable or certifiable with insurers/operators as compliance evidence.
+  - Every debris capture/removal event is recorded in the
+    [Overby ledger](https://github.com/Overby-Industries/overby-transparency-protocol/blob/main/docs/LEDGER.md),
+    and the event carries its ledger coordinate in
+    `certifications.ProofOfCleanupToken`, for example `otp:1:8412:9f3c1a4e77b20d51`.
+  - Tamper‑evident record that “X object was reclaimed, Y kg removed”: anyone
+    holding a copy of the ledger can check that the entry exists, is unaltered,
+    and is about this event. Issuing one costs nothing; checking one needs no
+    wallet, node or fee.
+  - Certifiable with insurers/operators as compliance evidence.
+  - Earlier packets may hold a blockchain token id in the same field. It is
+    still valid OTF‑1, but the ledger cannot check it.
 
 # Benefits
 
@@ -390,7 +398,7 @@ python tools/canonical.py --check          # golden.txt still matches the packet
 The pod captures a 5.2kg fragment →
 
 - OTF‑1 packet is emitted
-- Blockchain PoC credit registered
+- PoC credit recorded in the Overby ledger
 - Dashboard updated live
 - ODCI increment updated by +5kg
 - SMESSC flag confirms safe, certified process

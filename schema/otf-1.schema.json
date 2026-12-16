@@ -156,7 +156,7 @@
             },
             "ProofOfCleanupToken": {
               "type": "string",
-              "description": "Blockchain token id proving this event's outcome, if issued."
+              "description": "Proof of Cleanup credit for this event, if issued: the event's coordinate in an Overby ledger, otp:1:<seq>:<entry hash>, such as otp:1:8412:9f3c1a4e77b20d51. Anyone holding the ledger can check it. Earlier packets may hold a blockchain token id here instead; that is still valid OTF-1, but cannot be checked against a ledger."
             }
           }
         },
