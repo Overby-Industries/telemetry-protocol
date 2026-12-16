@@ -124,6 +124,55 @@ void test_canonical_examples_decode_losslessly() {
     CHECK(sawAck);
 }
 
+// tests/canonical/golden.txt is written by tools/canonical.py, an
+// implementation of docs/canonical-form.md that shares no code with this
+// library. Each line names a packet file and the exact bytes its canonical
+// form must be. The Overby ledger records a digest of those bytes for every
+// published event, so a change here would orphan every digest already
+// recorded: this test is what makes such a change impossible to miss.
+void test_encode_writes_the_canonical_form() {
+    TEST("encode() writes the canonical form, byte for byte");
+
+    const std::filesystem::path golden =
+        std::filesystem::path(OTF1_REPO_DIR) / "tests" / "canonical" / "golden.txt";
+    std::istringstream lines(readFile(golden));
+    std::string line;
+    int packets = 0;
+    while (std::getline(lines, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();  // a CRLF checkout
+        if (line.empty() || line[0] == '#') continue;
+        const std::size_t tab = line.find('\t');
+        CHECK(tab != std::string::npos);
+        if (tab == std::string::npos) continue;
+        const std::string path = line.substr(0, tab);
+        const std::string expected = line.substr(tab + 1);
+        ++packets;
+
+        Packet packet;
+        std::string error;
+        const bool ok = decode(readFile(std::filesystem::path(OTF1_REPO_DIR) / path), packet, &error);
+        if (!ok) std::printf("        %s: %s\n", path.c_str(), error.c_str());
+        CHECK(ok);
+        if (!ok) continue;
+
+        const std::string written = encode(packet);
+        if (written != expected) {
+            std::printf("        %s\n          expected %s\n          written  %s\n",
+                        path.c_str(), expected.c_str(), written.c_str());
+        }
+        CHECK_EQ(written, expected);
+
+        // The canonical form is a fixed point: it is its own canonical form.
+        Packet again;
+        CHECK(decode(written, again));
+        CHECK_EQ(encode(again), expected);
+    }
+
+    // Every example and every respelled packet in tests/canonical/; the
+    // generator's --check, run in CI, makes sure none was left out.
+    CHECK(packets >= 12);
+}
+
 void test_every_invalid_fixture_is_refused() {
     TEST("every packet the schema rejects, the decoder rejects too");
 
@@ -322,6 +371,7 @@ void test_task_and_event_actions_line_up() {
 void runOtf1Tests() {
     std::printf("otf1\n");
     test_canonical_examples_decode_losslessly();
+    test_encode_writes_the_canonical_form();
     test_every_invalid_fixture_is_refused();
     test_packets_without_a_kind_are_events();
     test_each_kind_round_trips();

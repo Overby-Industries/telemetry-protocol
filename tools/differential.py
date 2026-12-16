@@ -22,7 +22,9 @@ packets, so a failure can be reproduced exactly.
 
   lossless  For every packet both accept, require the C++ re-encoding to be
             valid OTF-1 that says exactly what the input said. Nothing may
-            be dropped, renamed or altered on the way through.
+            be dropped, renamed or altered on the way through. And require
+            it to be, byte for byte, the canonical form that
+            tools/canonical.py writes from docs/canonical-form.md.
 
   syntax    Mutate JSON text at the byte level, and generate random valid
             documents, and require the C++ JSON parser to accept exactly
@@ -41,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate  # noqa: E402  (tools/validate.py)
+import canonical  # noqa: E402  (tools/canonical.py: docs/canonical-form.md in Python)
 
 REPO_ROOT = validate.REPO_ROOT
 MAX_DEPTH = 32  # libotf1's nesting bound; see cpp/src/json.cpp
@@ -137,6 +140,10 @@ TIMESTAMPS = [
     "2016-12-31T23:59:60Z",        # a leap second
     "0000-01-01T00:00:00Z",
     "9999-12-31T23:59:59Z",
+    "9999-12-31T23:59:59+01:00",   # an offset that stays inside year 9999
+    "9999-12-31T23:59:59-01:00",   # an offset that carries it into year 10000
+    "9999-12-31T23:59:60Z",        # a leap second that does the same
+    "0000-01-01T00:00:00+01:00",   # an offset that carries it before year 0000
     "2025-02-29T00:00:00Z",        # not a leap year
     "2025-02-30T00:00:00Z",
     "2025-13-01T00:00:00Z",
@@ -237,8 +244,12 @@ def check_packets(cli, seed_value, quiet):
     schema = validate.load_schema()
     validator = validate.make_validator(schema)
 
+    # The examples, and the deliberately respelled packets in tests/canonical/
+    # (offsets, fractions, escapes, non-ASCII), which reach corners the
+    # examples do not.
     seeds = [json.loads(p.read_text(encoding="utf-8"))
-             for p in sorted((REPO_ROOT / "examples").glob("*.json"))]
+             for source in ("examples", "tests/canonical")
+             for p in sorted((REPO_ROOT / source).glob("*.json"))]
     if not seeds:
         sys.exit("no example packets to mutate")
 
@@ -288,6 +299,9 @@ def check_packets(cli, seed_value, quiet):
             lossy.append((text, payload, "re-encoding is not valid OTF-1"))
         elif normalised(echoed) != normalised(mutant):
             lossy.append((text, payload, "re-encoding says something different"))
+        elif payload.decode("utf-8") != canonical.canonical(mutant):
+            lossy.append((text, payload, "re-encoding is not the canonical form "
+                          "(tools/canonical.py writes " + canonical.canonical(mutant) + ")"))
 
     print(f"packets   {len(mutants)} packets: {both_accept} accepted by both, "
           f"{both_reject} rejected by both, {len(disagreements)} disagreements")
@@ -301,7 +315,8 @@ def check_packets(cli, seed_value, quiet):
     if len(disagreements) > 20:
         print(f"  ... and {len(disagreements) - 20} more")
 
-    print(f"lossless  {both_accept} accepted packets re-encoded: {len(lossy)} altered")
+    print(f"lossless  {both_accept} accepted packets re-encoded: {len(lossy)} altered "
+          "or not in canonical form")
     for text, payload, why in lossy[:20]:
         print(f"  LOSSY     {why}")
         print(f"            in:  {text.decode('utf-8')}")

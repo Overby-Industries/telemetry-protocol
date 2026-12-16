@@ -27,3 +27,13 @@ jobs:
 
       - name: Confirm every malformed packet in tests/invalid is rejected
         run: python tools/validate.py --expect-invalid tests/invalid
+
+      - name: Validate the respelled packets in tests/canonical
+        run: python tools/validate.py tests/canonical
+
+      # tests/canonical/golden.txt holds the canonical form of every example
+      # and respelled packet, as tools/canonical.py writes it from
+      # docs/canonical-form.md. The C++ tests hold libotf1's encoder to the
+      # same bytes. See docs/canonical-form.md.
+      - name: Confirm tests/canonical/golden.txt is up to date
+        run: python tools/canonical.py --check

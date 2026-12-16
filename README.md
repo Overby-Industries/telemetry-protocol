@@ -17,7 +17,7 @@ OTF‑1 (Overby Telemetry Format v1) the canonical open protocol, but also ties 
 
 - SMESSC → Space Mining Environmental, Safety, & Sustainability Certification
 - ODCI → Orbital Debris Cleanup Index (live metric)
-- Proof of Cleanup (PoC) credits → blockchain‑verifiable KPI
+- Proof of Cleanup (PoC) credits → ledger‑verifiable KPI
 - Overby Transparency Dashboard → the place where OTF‑1 feeds + certifications display
 
 This becomes our authority layer → regulators, insurers, investors, operators see Overby as both operator AND standards body, much like ISO for space.
@@ -36,7 +36,7 @@ This open standard ensures Overby’s transparency while enabling:
 ---
 
 ## Why OTF‑1?
-- **Trust** → Transparency is verifiable via blockchain Proof of Cleanup credit logging.  
+- **Trust** → Transparency is verifiable: every Proof of Cleanup credit is recorded in a public, tamper‑evident ledger.  
 - **Authority** → OTF‑1 standardizes reporting across all Overby missions.  
 - **Interoperability** → Designed for spacecraft PLC runtimes + ground ops dashboards.  
 - **Legitimacy** → Enables international recognition and compliance.  
@@ -54,9 +54,17 @@ This open standard ensures Overby’s transparency while enabling:
   - Investors/regulators can watch “orbital health” in a live metric.
 
 - Proof of Cleanup Credits (PoC)
-  - Every debris capture/removal event issues a blockchain token.
-  - Immutable record that “X object was reclaimed, Y kg removed”.
-  - Tradable or certifiable with insurers/operators as compliance evidence.
+  - Every debris capture/removal event is recorded in the
+    [Overby ledger](https://github.com/Overby-Industries/overby-transparency-protocol/blob/main/docs/LEDGER.md),
+    and the event carries its ledger coordinate in
+    `certifications.ProofOfCleanupToken`, for example `otp:1:8412:9f3c1a4e77b20d51`.
+  - Tamper‑evident record that “X object was reclaimed, Y kg removed”: anyone
+    holding a copy of the ledger can check that the entry exists, is unaltered,
+    and is about this event. Issuing one costs nothing; checking one needs no
+    wallet, node or fee.
+  - Certifiable with insurers/operators as compliance evidence.
+  - Earlier packets may hold a blockchain token id in the same field. It is
+    still valid OTF‑1, but the ledger cannot check it.
 
 # Benefits
 
@@ -341,12 +349,13 @@ do:
   and `tests/invalid/`, the same files the schema is validated against.
   Nothing is copied.
 - **Differential testing.** [`tools/differential.py`](tools/differential.py)
-  mutates the example packets about 17,000 ways (a field dropped, a field
+  mutates the example packets about 23,000 ways (a field dropped, a field
   added, a value swapped for another type, another enum value, a boundary
   number, a malformed timestamp) and requires the schema and the C++
   decoder to give the same accept-or-reject verdict on every one. For each
   packet both accept, the C++ re-encoding must say exactly what the input
-  said. It then mutates JSON text at the byte level, about 46,000 inputs,
+  said, in exactly the [canonical form](#canonical-form). It then mutates
+  JSON text at the byte level, about 46,000 inputs,
   and requires the C++ parser to accept exactly what a strict RFC 8259
   reader accepts.
 - **CI runs all of it** on every push and pull request, and builds the
@@ -362,12 +371,34 @@ room to disagree. Timestamps now have an explicit `pattern` as well as a
 has a maximum of 2^53, beyond which a JSON number can no longer tell
 neighbouring integers apart. And strings must be well-formed UTF-8.
 
+## Canonical Form
+
+Every valid packet has one exact spelling, its **canonical form**: members in
+a fixed order, no whitespace, numbers in their shortest exact form, and
+timestamps in UTC with a `Z`. `otf1::encode()` writes it. However a packet
+arrived (shuffled members, `5.20`, a `-06:00` offset, no `kind`), decoding it
+and encoding it again gives the same bytes.
+
+The form is part of OTF‑1 because something depends on it byte for byte: the
+[Overby ledger's bridge](https://github.com/Overby-Industries/overby-transparency-protocol/blob/main/docs/BRIDGE.md)
+records each published event as a SHA‑256 digest of its canonical form. If
+the form changed, no event already in a ledger could be checked again. So
+it is specified in full in [`docs/canonical-form.md`](docs/canonical-form.md),
+implemented a second time in [`tools/canonical.py`](tools/canonical.py) with
+no shared code, and pinned by [`tests/canonical/golden.txt`](tests/canonical/golden.txt),
+which the C++ tests and CI check on every change.
+
+```bash
+python tools/canonical.py my-packet.json   # print a packet's canonical form
+python tools/canonical.py --check          # golden.txt still matches the packets
+```
+
 ## Example Usage
 `Reclaimer Pod Capture Event`
 The pod captures a 5.2kg fragment →
 
 - OTF‑1 packet is emitted
-- Blockchain PoC credit registered
+- PoC credit recorded in the Overby ledger
 - Dashboard updated live
 - ODCI increment updated by +5kg
 - SMESSC flag confirms safe, certified process

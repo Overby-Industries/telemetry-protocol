@@ -58,6 +58,11 @@ bool expect(const std::string& text, std::size_t& pos, char c) {
     return true;
 }
 
+// The span of instants whose UTC form has a four-digit year:
+// 0000-01-01T00:00:00Z through 9999-12-31T23:59:59.999Z.
+const TimeMs kEarliest = daysFromCivil(0, 1, 1) * kMsPerDay;
+const TimeMs kLatest = daysFromCivil(10000, 1, 1) * kMsPerDay - 1;
+
 }  // namespace
 
 std::string formatTimestamp(TimeMs time) {
@@ -138,7 +143,15 @@ bool parseTimestamp(const std::string& text, TimeMs& out) {
     const std::int64_t days = daysFromCivil(year, month, day);
     const std::int64_t seconds =
         static_cast<std::int64_t>(hour) * 3600 + minute * 60 + second - offsetMinutes * 60;
-    out = days * kMsPerDay + seconds * kMsPerSecond + ms;
+    const TimeMs instant = days * kMsPerDay + seconds * kMsPerSecond + ms;
+
+    // An offset can carry a written year of 0000 or 9999 across the edge of
+    // what four digits can say: 9999-12-31T23:59:59-01:00 is in the year
+    // 10000 UTC. Such an instant has no Z form, so formatTimestamp() could
+    // not write it back as valid OTF-1. Refuse it here instead.
+    if (instant < kEarliest || instant > kLatest) return false;
+
+    out = instant;
     return true;
 }
 

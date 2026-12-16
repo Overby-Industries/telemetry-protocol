@@ -1,0 +1,6 @@
+{"version":"OTF-1","kind":"status","timestamp":"2025-02-18T14:05:30.2509+00:00",
+ "source":{"role":"node","id":"Pod \"A3\" \\ west"},
+ "seq":4.12e2,
+ "node":{"capabilities":["store","capture"],"link":"autonomous","phase":"Annäherung\tfinal","mode":"degraded","type":"shuttle"},
+ "location":{"zone":"cislunar","altitude_km":384400.125},
+ "task":{"progress":0.10,"state":"active","id":"T-été"}}
