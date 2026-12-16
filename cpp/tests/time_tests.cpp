@@ -69,6 +69,25 @@ void test_malformed_timestamps_are_refused() {
     CHECK(refuses("yesterday"));
 }
 
+void test_the_four_digit_years_are_the_whole_range() {
+    TEST("an instant is accepted only if its UTC form has a four-digit year");
+
+    // The edges themselves, written as Z and as offsets that stay inside.
+    CHECK(parsesTo("0000-01-01T00:00:00Z", -62167219200000LL));
+    CHECK(parsesTo("9999-12-31T23:59:59.999Z", 253402300799999LL));
+    CHECK(parsesTo("0000-01-01T00:00:00-01:00", -62167215600000LL));
+    CHECK(parsesTo("9999-12-31T23:59:59+01:00", 253402297199000LL));
+    CHECK_EQ(formatTimestamp(-62167219200000LL), std::string("0000-01-01T00:00:00Z"));
+    CHECK_EQ(formatTimestamp(253402300799999LL), std::string("9999-12-31T23:59:59.999Z"));
+
+    // An offset or a leap second that carries the instant past an edge.
+    // Each has no Z form, so formatTimestamp could not write it back.
+    CHECK(refuses("9999-12-31T23:59:59-01:00"));
+    CHECK(refuses("9999-12-31T23:59:60Z"));
+    CHECK(refuses("0000-01-01T00:00:00+01:00"));
+    CHECK(refuses("0000-01-01T00:59:59.999+01:00"));
+}
+
 }  // namespace
 
 void runTimeTests() {
@@ -76,4 +95,5 @@ void runTimeTests() {
     test_known_instants();
     test_round_trip_across_a_wide_range();
     test_malformed_timestamps_are_refused();
+    test_the_four_digit_years_are_the_whole_range();
 }

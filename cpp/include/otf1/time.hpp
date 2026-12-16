@@ -21,7 +21,9 @@ std::string formatTimestamp(TimeMs time);
 
 // Accepts the same form, plus a numeric offset ("+01:00") in place of 'Z',
 // since RFC 3339 allows one and other producers may use it. Fractions finer
-// than a millisecond are truncated. Returns false for anything else.
+// than a millisecond are truncated. Returns false for anything else,
+// including an instant whose UTC year is not 0000 to 9999, such as
+// 9999-12-31T23:59:59-01:00, since formatTimestamp could not write it.
 bool parseTimestamp(const std::string& text, TimeMs& out);
 
 }  // namespace otf1

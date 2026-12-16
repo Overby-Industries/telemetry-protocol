@@ -52,6 +52,12 @@ def _days_from_civil(year, month, day):
     return era * 146097 + day_of_era - 719468
 
 
+# The instants whose UTC form has a four-digit year:
+# 0000-01-01T00:00:00Z through 9999-12-31T23:59:59.999Z.
+_EARLIEST_MS = _days_from_civil(0, 1, 1) * 86400000
+_LATEST_MS = _days_from_civil(10000, 1, 1) * 86400000 - 1
+
+
 def parse_timestamp_ms(text):
     """An OTF-1 timestamp as milliseconds since the Unix epoch, or None.
 
@@ -59,7 +65,8 @@ def parse_timestamp_ms(text):
     the C++ decoder agree on what a timestamp is: uppercase T, 'Z' or a
     numeric offset, optional fraction (truncated to milliseconds), and a
     date and time that actually exist. A seconds value of 60 is allowed,
-    for a leap second.
+    for a leap second. An instant whose UTC year is outside 0000 to 9999
+    is refused, because it has no Z form to be written back in.
     """
     match = _RFC3339.fullmatch(text)
     if not match:
@@ -81,7 +88,13 @@ def parse_timestamp_ms(text):
             offset = -offset
     ms = int((fraction or "0")[:3].ljust(3, "0"))
     seconds = hour * 3600 + minute * 60 + second - offset * 60
-    return _days_from_civil(year, month, day) * 86400000 + seconds * 1000 + ms
+    instant = _days_from_civil(year, month, day) * 86400000 + seconds * 1000 + ms
+    # An offset can carry a written year of 0000 or 9999 past what four
+    # digits can say (9999-12-31T23:59:59-01:00 is in the year 10000 UTC).
+    # Such an instant has no Z form, so it could not be re-encoded as OTF-1.
+    if not _EARLIEST_MS <= instant <= _LATEST_MS:
+        return None
+    return instant
 
 
 def load_schema():
